@@ -101,6 +101,27 @@ Route::middleware(['auth', 'isAdmin'])->group(function () {
     Route::get('/applications/export/{job}', [ApplicationController::class, 'exportJob'])
         ->name('applications.exportJob');
 
+    // Download CV pelamar
+    Route::get('/applications/{application}/download-cv', [ApplicationController::class, 'downloadCV'])
+        ->name('applications.download-cv');
+
+});
+
+// Route untuk download CV yang bisa diakses oleh user yang apply
+Route::middleware('auth')->group(function () {
+    Route::get('/applications/{application}/download-cv', [ApplicationController::class, 'downloadCV'])
+        ->name('applications.download-cv');
+    
+    // Routes untuk notifikasi
+    Route::post('/notifications/{id}/mark-read', function($id) {
+        auth()->user()->notifications()->where('id', $id)->first()?->markAsRead();
+        return back()->with('success', 'Notifikasi ditandai sebagai dibaca.');
+    })->name('notifications.mark-read');
+    
+    Route::post('/notifications/mark-all-read', function() {
+        auth()->user()->unreadNotifications->markAsRead();
+        return back()->with('success', 'Semua notifikasi ditandai sebagai dibaca.');
+    })->name('notifications.mark-all-read');
 });
 
 

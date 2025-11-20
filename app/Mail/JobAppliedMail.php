@@ -14,11 +14,13 @@ class JobAppliedMail extends Mailable
 
     public $job;
     public $user;
+    public $application;
 
-    public function __construct($job, $user)
+    public function __construct($job, $user, $application = null)
     {
         $this->job = $job;
         $this->user = $user;
+        $this->application = $application;
     }
 
     public function envelope(): Envelope
@@ -35,6 +37,7 @@ class JobAppliedMail extends Mailable
             with: [
                 'job'  => $this->job,
                 'user' => $this->user,
+                'application' => $this->application,
             ],
         );
     }

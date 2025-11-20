@@ -21,7 +21,24 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
+
+    /**
+     * Check if user is admin
+     */
+    public function isAdmin()
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
+     * Get applications for this user
+     */
+    public function applications()
+    {
+        return $this->hasMany(Application::class);
+    }
 
     /**
      * The attributes that should be hidden for serialization.

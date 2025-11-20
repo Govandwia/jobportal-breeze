@@ -27,7 +27,7 @@ class NewApplicationNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -49,8 +49,16 @@ class NewApplicationNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'job' => $this->application->job->title,
-            'user' => $this->application->user->name,
+            'application_id' => $this->application->id,
+            'job_id' => $this->application->job->id,
+            'job_title' => $this->application->job->title,
+            'job_company' => $this->application->job->company,
+            'user_id' => $this->application->user->id,
+            'user_name' => $this->application->user->name,
+            'user_email' => $this->application->user->email,
+            'message' => 'Lamaran baru untuk posisi ' . $this->application->job->title . ' dari ' . $this->application->user->name,
+            'type' => 'new_application',
+            'created_at' => now()->toDateTimeString(),
         ];
     }
 }

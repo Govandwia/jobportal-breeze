@@ -18,6 +18,40 @@
         <strong>telah berhasil diterima oleh sistem kami</strong>.
     </p>
 
+    <!-- Detail Lamaran -->
+    <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        <h3 style="margin-top: 0; color: #495057;">Detail Lamaran Anda:</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6; font-weight: bold; width: 30%;">Posisi:</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6;">{{ $job->title }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6; font-weight: bold;">Perusahaan:</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6;">{{ $job->company }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6; font-weight: bold;">Lokasi:</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6;">{{ $job->location }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6; font-weight: bold;">Tanggal Lamar:</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #dee2e6;">{{ now()->format('d M Y, H:i') }}</td>
+            </tr>
+            @if(isset($application))
+            <tr>
+                <td style="padding: 8px 0; font-weight: bold;">CV Anda:</td>
+                <td style="padding: 8px 0;">
+                    <a href="{{ route('applications.download-cv', $application->id) }}" 
+                       style="background-color: #007bff; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block;">
+                        📄 Download CV Anda
+                    </a>
+                </td>
+            </tr>
+            @endif
+        </table>
+    </div>
+
     <p>
         Saat ini lamaran Anda sedang kami review.  
         Proses penilaian dilakukan oleh tim HR dan mungkin memerlukan waktu beberapa hari.
