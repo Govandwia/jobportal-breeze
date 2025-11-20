@@ -14,43 +14,54 @@ class NewApplicationNotification extends Notification
 
     /**
      * Create a new notification instance.
+     *
+     * @param \App\Models\Application $application
      */
     public function __construct($application)
     {
         $this->application = $application;
     }
 
-    /**
-     * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
-     */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Lamaran Baru Masuk')
-            ->line('Ada lamaran baru untuk posisi: ' . $this->application->job->title)
-            ->line('Pelamar: ' . $this->application->user->name)
-            ->action('Lihat Lamaran', url('/applications'))
-            ->line('Harap segera ditinjau.');
+        $jobTitle = $this->application->job->title ?? '-';
+        $applicant = $this->application->user->name ?? '-';
+        $cvPath = $this->application->cv ?? null;
+        $cvUrl = $cvPath ? asset('storage/' . $cvPath) : null;
+
+        $mail = (new MailMessage)
+            ->subject('Lamaran Baru Masuk: ' . $jobTitle)
+            ->greeting('Halo ' . ($notifiable->name ?? 'Admin') . ',')
+            ->line('Ada lamaran baru untuk posisi: ' . $jobTitle)
+            ->line('Pelamar: ' . $applicant);
+
+        if ($cvUrl) {
+            $mail->action('Unduh CV', $cvUrl)
+                 ->line('Atau salin link berikut: ' . $cvUrl);
+        } else {
+            $mail->line('Pelamar tidak mengunggah CV atau file tidak tersedia.');
+        }
+
+        $mail->line('Silakan tinjau lamaran ini di panel admin.');
+
+        return $mail;
     }
 
-    /**
-     * Get the array representation of the notification.
-     */
     public function toArray(object $notifiable): array
     {
+        $cvPath = $this->application->cv ?? null;
         return [
-            'job' => $this->application->job->title,
-            'user' => $this->application->user->name,
+            'application_id' => $this->application->id,
+            'job_id' => $this->application->job_id,
+            'job' => $this->application->job->title ?? null,
+            'user' => $this->application->user->name ?? null,
+            'cv' => $cvPath,
+            'cv_url' => $cvPath ? asset('storage/' . $cvPath) : null,
         ];
     }
 }

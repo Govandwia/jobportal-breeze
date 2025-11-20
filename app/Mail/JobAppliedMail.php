@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Application;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -12,30 +13,43 @@ class JobAppliedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $job;
-    public $user;
+    public Application $application;
 
-    public function __construct($job, $user)
+    /**
+     * Create a new message instance.
+     *
+     * @param \App\Models\Application $application
+     */
+    public function __construct(Application $application)
     {
-        $this->job = $job;
-        $this->user = $user;
+        $this->application = $application;
     }
 
+    /**
+     * Get the message envelope.
+     */
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: 'Konfirmasi Lamaran - ' . $this->job->title
-        );
+        $subject = 'Konfirmasi Lamaran';
+        if (!empty($this->application->job->title)) {
+            $subject .= ' - ' . $this->application->job->title;
+        }
+
+        return new Envelope(subject: $subject);
     }
 
+    /**
+     * Get the message content definition.
+     */
     public function content(): Content
     {
         return new Content(
             view: 'emails.job_applied',
             with: [
-                'job'  => $this->job,
-                'user' => $this->user,
-            ],
+                'application' => $this->application,
+                'job' => $this->application->job,
+                'user' => $this->application->user,
+            ]
         );
     }
 }

@@ -3,8 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\JobAppliedMail;
-use App\Models\Job;
-use App\Models\User;
+use App\Models\Application;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -16,16 +15,18 @@ class SendApplicationEmailJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $jobId;
-    public $userId;
+    public int $applicationId;
 
     /**
      * Create a new job instance.
+     *
+     * @param int|object $applicationIdOrModel Application model or its id
      */
-    public function __construct($job, $user)
+    public function __construct($applicationIdOrModel)
     {
-        $this->jobId  = $job->id;
-        $this->userId = $user->id;
+        $this->applicationId = is_object($applicationIdOrModel)
+            ? $applicationIdOrModel->id
+            : (int) $applicationIdOrModel;
     }
 
     /**
@@ -33,15 +34,20 @@ class SendApplicationEmailJob implements ShouldQueue
      */
     public function handle(): void
     {
-        // ambil ulang data model dari database agar aman untuk serialisasi
-        $job  = Job::find($this->jobId);
-        $user = User::find($this->userId);
+        // ambil ulang Application lengkap (dengan relasi)
+        $application = Application::with(['user', 'job'])->find($this->applicationId);
 
-        if (!$job || !$user) {
-            return; // untuk mencegah error jika data tidak ditemukan
+        if (!$application) {
+            return; // data hilang -> hentikan
         }
 
-        Mail::to($user->email)
-            ->send(new JobAppliedMail($job, $user));
+        try {
+            Mail::to($application->user->email)
+                ->send(new JobAppliedMail($application));
+        } catch (\Throwable $e) {
+            \Log::error('SendApplicationEmailJob error: '.$e->getMessage(), [
+                'application_id' => $this->applicationId
+            ]);
+        }
     }
 }

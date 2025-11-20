@@ -2,15 +2,15 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Konfirmasi Lamaran - {{ $job->title }}</title>
+    <title>Konfirmasi Lamaran - {{ $job->title ?? '' }}</title>
 </head>
 <body style="font-family: Arial, sans-serif; line-height: 1.7; color:#333;">
 
-    <h2 style="margin-bottom: 0;">Halo {{ $user->name }},</h2>
+    <h2 style="margin-bottom: 0;">Halo {{ $user->name ?? 'Pelamar' }},</h2>
     <p style="margin-top: 5px;">
         Terima kasih telah mengirimkan lamaran untuk posisi 
-        <strong>{{ $job->title }}</strong> di 
-        <strong>{{ $job->company }}</strong>.
+        <strong>{{ $job->title ?? '-' }}</strong> di 
+        <strong>{{ $job->company ?? '-' }}</strong>.
     </p>
 
     <p>
@@ -19,13 +19,11 @@
     </p>
 
     <p>
-        Saat ini lamaran Anda sedang kami review.  
-        Proses penilaian dilakukan oleh tim HR dan mungkin memerlukan waktu beberapa hari.
+        Saat ini lamaran Anda sedang kami review. Proses penilaian dilakukan oleh tim HR dan mungkin memerlukan waktu beberapa hari.
     </p>
 
-    <p>
-        Jika Anda melanjutkan ke tahap berikutnya, kami akan menghubungi Anda melalui email 
-        <strong>{{ $user->email }}</strong> atau nomor telepon yang Anda gunakan saat mendaftar.
+    <p style="font-size: 14px; color: #555;">
+        Kami akan menghubungi Anda melalui email <strong>{{ $user->email ?? '-' }}</strong> jika ada perkembangan lebih lanjut.
     </p>
 
     <hr style="margin: 25px 0; border: none; border-top: 1px solid #ccc;">
@@ -36,13 +34,13 @@
     </p>
 
     <p style="font-size: 14px; color: #555;">
-        Email ini dikirim oleh sistem Job Portal.  
+        Email ini dikirim oleh sistem {{ config('app.name') ?? 'Aplikasi' }}.  
         Jika Anda merasa tidak mengajukan lamaran, abaikan email ini.
     </p>
 
     <p style="margin-top: 40px;">
         Salam hangat,<br>
-        <strong>Tim {{ config('app.name') }}</strong><br>
+        <strong>Tim {{ config('app.name') ?? 'Tim Rekrutmen' }}</strong><br>
         <span style="font-size: 14px;">(Email otomatis – mohon tidak dibalas langsung)</span>
     </p>
 

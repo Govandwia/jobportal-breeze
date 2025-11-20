@@ -9,8 +9,9 @@ use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\JobAppliedMail;
+use App\Mail\ApplicationStatusMail;
 use App\Notifications\NewApplicationNotification;
-use App\Jobs\SendApplicationEmailJob; // <- tambah ini
+use App\Jobs\SendApplicationEmailJob;
 
 class ApplicationController extends Controller
 {
@@ -29,35 +30,70 @@ class ApplicationController extends Controller
             'user_id' => auth()->id(),
             'job_id'  => $jobId,
             'cv'      => $cvPath,
+            'status'  => 'pending',
         ]);
 
-        // Kirim email ke user via queue (job)
-        dispatch(new SendApplicationEmailJob(
-            $application->job,
-            auth()->user()
-        ));
+        // Dispatch job untuk kirim email konfirmasi ke pelamar (queued)
+        dispatch(new SendApplicationEmailJob($application->id));
 
-        // Kirim notifikasi ke admin
-        $admin = User::where('role', 'admin')->first();
-        if ($admin) {
+        // Kirim notifikasi ke semua admin (simpan ke database & kirim email)
+        $admins = User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
             $admin->notify(new NewApplicationNotification($application));
         }
 
         return back()->with('success', 'Lamaran berhasil dikirim! Cek email Anda.');
     }
 
-    // Admin melihat daftar pelamar
-    public function index(Request $request, $jobId)
+    // Admin melihat daftar pelamar (opsional filter by job)
+    public function index(Request $request, $jobId = null)
     {
-        $applications = Application::with('user', 'job')->get();
+        $query = Application::with('user', 'job')->orderBy('created_at', 'desc');
+
+        if ($jobId) {
+            $query->where('job_id', $jobId);
+        }
+
+        $applications = $query->get();
+
         return view('applications.index', compact('applications'));
     }
 
     // Admin ubah status pelamar
     public function update(Request $request, $id)
     {
+        $request->validate([
+            'status' => 'required|string|in:pending,accepted,rejected',
+        ]);
+
         $app = Application::findOrFail($id);
-        $app->update(['status' => $request->status]);
+        $oldStatus = $app->status;
+        $newStatus = $request->status;
+
+        if ($oldStatus === $newStatus) {
+            return back()->with('info', 'Status belum berubah.');
+        }
+
+        $app->update(['status' => $newStatus]);
+
+        // Kirim email status ke pelamar via queue (menggunakan mailable yang queueable)
+        try {
+            Mail::to($app->user->email)
+                ->queue(new ApplicationStatusMail($newStatus, $app));
+        } catch (\Throwable $e) {
+            \Log::error('Gagal queue ApplicationStatusMail: ' . $e->getMessage(), [
+                'application_id' => $app->id,
+                'status' => $newStatus,
+            ]);
+        }
+
+        // (Opsional) Notify admin(s) tentang perubahan status — contoh:
+        $admins = User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            // kamu bisa buat Notification baru khusus status change, tapi untuk sekarang
+            // kita kirim NewApplicationNotification juga (atau buat StatusChangedNotification)
+            // di sini aku pilih untuk tidak spam notifikasi admin; hapus blok ini jika tidak mau.
+        }
 
         return back()->with('success', 'Status lamaran diperbarui!');
     }
